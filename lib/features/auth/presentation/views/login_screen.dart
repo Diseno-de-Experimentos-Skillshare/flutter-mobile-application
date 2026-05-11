@@ -60,18 +60,18 @@ class _LoginScreenState extends State<LoginScreen> {
       if (errorString.contains('invalid credentials') ||
           errorString.contains('incorrect') ||
           errorString.contains('wrong password')) {
-        await ErrorModal.showInvalidCredentials(context: context);
+        ErrorModal.showInvalidCredentials(context: context);
       } else if (errorString.contains('not registered') ||
           errorString.contains('email not found') ||
           errorString.contains('user not found')) {
-        await ErrorModal.showUserNotFound(context: context);
+        ErrorModal.showUserNotFound(context: context);
       } else if (errorString.contains('network') ||
           errorString.contains('connection') ||
           errorString.contains('timeout')) {
-        await ErrorModal.showNetworkError(context: context);
+        ErrorModal.showNetworkError(context: context);
       } else {
         final errorMessage = _getUserFriendlyErrorMessage(e);
-        await ErrorModal.showAuthError(context: context, message: errorMessage);
+        ErrorModal.showAuthError(context: context, message: errorMessage);
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);

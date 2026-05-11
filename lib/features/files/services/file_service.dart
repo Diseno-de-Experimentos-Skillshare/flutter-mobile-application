@@ -5,6 +5,9 @@ import 'dart:io';
 import 'package:skillshare/core/constants/api_constants.dart';
 
 class FileService {
+  Future<List<Map<String, dynamic>>> getUserDocumentsInstance(String token) =>
+      getUserDocuments(token);
+
   static Future<List<Map<String, dynamic>>> getGroupDocuments(
     int groupId,
     String token,
@@ -233,6 +236,45 @@ class FileService {
     } catch (e) {
       print('Error fetching global statistics: $e');
       return {'totalDocuments': 0, 'myDocuments': 0, 'totalSize': 0};
+    }
+  }
+
+  static Future<List<int>> getFavoriteDocumentIds(String token) async {
+    try {
+      final response = await http.get(
+        Uri.parse(ApiConstants.userFavoriteDocuments),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> favorites = json.decode(response.body);
+        return favorites.map((f) => f['id'] as int).toList();
+      } else {
+        return [];
+      }
+    } catch (e) {
+      print('Error fetching favorite documents: $e');
+      return [];
+    }
+  }
+
+  static Future<bool> toggleFavorite(int documentId, String token) async {
+    try {
+      final response = await http.post(
+        Uri.parse(ApiConstants.documentFavorite(documentId)),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      return response.statusCode == 200 || response.statusCode == 201 || response.statusCode == 204;
+    } catch (e) {
+      print('Error toggling favorite: $e');
+      return false;
     }
   }
 }

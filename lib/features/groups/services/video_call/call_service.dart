@@ -12,7 +12,7 @@ class CallService {
   static Future<String?> createOrJoinCall(int groupId, String token) async {
     try {
       // Check for active call first
-      final activeCallData = await _getActiveCall(groupId, token);
+      final activeCallData = await getActiveCall(groupId, token);
 
       if (activeCallData['success'] == true && activeCallData['callId'] != null) {
         // Join existing call
@@ -129,7 +129,7 @@ class CallService {
   }
 
   /// Checks for active call in the specified group.
-  static Future<Map<String, dynamic>> _getActiveCall(int groupId, String token) async {
+  static Future<Map<String, dynamic>> getActiveCall(int groupId, String token) async {
     try {
       final response = await http.get(
         Uri.parse(ApiConstants.activeCall(groupId)),

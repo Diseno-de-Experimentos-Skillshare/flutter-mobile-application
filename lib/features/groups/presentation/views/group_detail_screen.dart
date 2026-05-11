@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../../auth/application/auth_service.dart';
 import '../../../profile/presentation/views/view_profile_screen.dart';
+//import 'package:skillshare/features/groups/presentation/views/chat/chat_screen.dart';
+import 'package:skillshare/features/files/presentation/views/files_screen.dart';
 import '../../services/group_service.dart';
 import '../widgets/video_call/calls_section_widget.dart';
 import 'chat/group_chat_screen.dart';
@@ -164,6 +167,75 @@ class _GroupDetailScreenState extends State<GroupDetailScreen>
         );
       }
     }
+  }
+
+  void _showGroupInfo() {
+    if (groupDetails == null) return;
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          groupDetails!['name'] ?? 'Group Info',
+          style: const TextStyle(
+            fontFamily: 'Sarabun',
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (groupDetails!['description'] != null &&
+                groupDetails!['description'].toString().isNotEmpty) ...[
+              const Text(
+                'Description:',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Sarabun',
+                ),
+              ),
+              Text(
+                groupDetails!['description'],
+                style: const TextStyle(fontFamily: 'Sarabun'),
+              ),
+              const SizedBox(height: 16),
+            ],
+            const Text(
+              'Members:',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Sarabun',
+              ),
+            ),
+            Text(
+              '${members.length} members',
+              style: const TextStyle(fontFamily: 'Sarabun'),
+            ),
+            if (groupDetails!['subjectName'] != null) ...[
+              const SizedBox(height: 16),
+              const Text(
+                'Subject:',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Sarabun',
+                ),
+              ),
+              Text(
+                groupDetails!['subjectName'],
+                style: const TextStyle(fontFamily: 'Sarabun'),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -527,46 +599,9 @@ class _GroupDetailScreenState extends State<GroupDetailScreen>
   }
 
   Widget _buildFilesSection() {
-    return Container(
-      color: Colors.white,
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F9D58).withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.folder_rounded,
-                size: 64,
-                color: Color(0xFF0F9D58),
-              ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'Files Section',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF333333),
-                fontFamily: 'Sarabun',
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Share and manage your study materials',
-              style: TextStyle(
-                fontSize: 14,
-                color: Color(0xFF777777),
-                fontFamily: 'Sarabun',
-              ),
-            ),
-          ],
-        ),
-      ),
+    return MyFilesScreen(
+      groupId: widget.groupId,
+      groupName: groupDetails!['name'],
     );
   }
 
@@ -797,7 +832,14 @@ class _GroupDetailScreenState extends State<GroupDetailScreen>
               ),
               onTap: () {
                 Navigator.pop(context);
-                // TODO: Implement share
+                if (groupDetails != null) {
+                  final String groupName = groupDetails!['name'] ?? 'SkillShare Group';
+                  final String subject = groupDetails!['subjectName'] ?? 'General';
+                  Share.share(
+                    'Join my study group "$groupName" for $subject on SkillShare!\nGroup ID: ${widget.groupId}',
+                    subject: 'Check out this study group on SkillShare!',
+                  );
+                }
               },
             ),
             ListTile(
@@ -808,7 +850,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen>
               ),
               onTap: () {
                 Navigator.pop(context);
-                // TODO: Show group info
+                _showGroupInfo();
               },
             ),
             if (isMember)

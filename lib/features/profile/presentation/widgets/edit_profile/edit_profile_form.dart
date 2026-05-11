@@ -9,18 +9,27 @@ class EditProfileFormController {
   final TextEditingController educationCenterController;
   final TextEditingController phoneController;
   final TextEditingController countryController;
+  final TextEditingController regionController;
   final TextEditingController profileImageController;
   final TextEditingController dateBirthController;
   String selectedGender;
 
   final List<String> genderOptions = ['male', 'female', 'other', 'prefer_not_to_say'];
+  final List<String> regionOptions = [
+    'Amazonas', 'Áncash', 'Apurímac', 'Arequipa', 'Ayacucho', 'Cajamarca',
+    'Callao', 'Cusco', 'Huancavelica', 'Huánuco', 'Ica', 'Junín',
+    'La Libertad', 'Lambayeque', 'Lima', 'Loreto', 'Madre de Dios',
+    'Moquegua', 'Pasco', 'Piura', 'Puno', 'San Martín', 'Tacna',
+    'Tumbes', 'Ucayali'
+  ];
 
   EditProfileFormController({required Student student})
       : firstNameController = TextEditingController(text: student.firstName),
         lastNameController = TextEditingController(text: student.lastName),
         nicknameController = TextEditingController(text: student.nickname ?? ''),
         educationCenterController = TextEditingController(text: student.educationalCenter ?? ''),
-        countryController = TextEditingController(text: student.country ?? ''),
+        countryController = TextEditingController(text: student.country ?? 'Perú'),
+        regionController = TextEditingController(text: student.region ?? ''),
         profileImageController = TextEditingController(text: student.user?.profileImage ?? ''),
         selectedGender = student.gender,
         phoneController = TextEditingController(),
@@ -41,7 +50,8 @@ class EditProfileFormController {
       'firstName': firstNameController.text,
       'lastName': lastNameController.text,
       'nickname': nicknameController.text.isEmpty ? null : nicknameController.text,
-      'country': countryController.text.isEmpty ? null : countryController.text,
+      'country': 'Perú',
+      'region': regionController.text.isEmpty ? null : regionController.text,
       'educationalCenter': educationCenterController.text.isEmpty ? null : educationCenterController.text,
       'gender': selectedGender,
       'dateBirth': dateBirth?.toIso8601String(),
@@ -57,6 +67,7 @@ class EditProfileFormController {
     educationCenterController.dispose();
     phoneController.dispose();
     countryController.dispose();
+    regionController.dispose();
     profileImageController.dispose();
     dateBirthController.dispose();
   }
@@ -227,6 +238,45 @@ class _EditProfileFormState extends State<EditProfileForm> {
     );
   }
 
+  Widget _buildRegionDropdown() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: DropdownButtonFormField<String>(
+        value: widget.formController.regionController.text.isNotEmpty ?
+        widget.formController.regionController.text : null,
+        decoration: InputDecoration(
+          labelText: 'Region (Perú)',
+          prefixIcon: Icon(Icons.map_outlined, color: Colors.grey.shade600),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFF0F4C75), width: 2),
+          ),
+          filled: true,
+          fillColor: Colors.grey.shade50,
+        ),
+        items: widget.formController.regionOptions.map((String region) {
+          return DropdownMenuItem<String>(
+            value: region,
+            child: Text(region),
+          );
+        }).toList(),
+        onChanged: (String? value) {
+          setState(() {
+            widget.formController.regionController.text = value ?? '';
+          });
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -259,11 +309,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
           label: 'Educational Center',
           icon: Icons.school,
         ),
-        _buildTextField(
-          controller: widget.formController.countryController,
-          label: 'Country',
-          icon: Icons.public,
-        ),
+        _buildRegionDropdown(),
         _buildGenderDropdown(),
       ],
     );

@@ -202,14 +202,17 @@ class _ViewProfileScreenState extends State<ViewProfileScreen> {
               ),
               const SizedBox(width: 12),
             ],
-            if (_student!.country != null && _student!.country!.isNotEmpty) ...[
+            if ((_student!.country != null && _student!.country!.isNotEmpty) ||
+                (_student!.region != null && _student!.region!.isNotEmpty)) ...[
               Text(
                 _student!.countryFlag,
                 style: const TextStyle(fontSize: 14),
               ),
               const SizedBox(width: 4),
               Text(
-                _student!.country!,
+                _student!.region != null && _student!.region!.isNotEmpty
+                    ? '${_student!.region!}, ${_student!.country ?? ''}'
+                    : _student!.country!,
                 style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
               ),
             ],
@@ -413,6 +416,12 @@ class _ViewProfileScreenState extends State<ViewProfileScreen> {
     if (_student!.educationalCenter != null && _student!.educationalCenter!.isNotEmpty) {
       if (infoWidgets.isNotEmpty) infoWidgets.add(const SizedBox(height: 12));
       infoWidgets.add(_buildInfoRow('Centro educativo', _student!.educationalCenter!));
+    }
+
+    // Región
+    if (_student!.region != null && _student!.region!.isNotEmpty) {
+      if (infoWidgets.isNotEmpty) infoWidgets.add(const SizedBox(height: 12));
+      infoWidgets.add(_buildInfoRow('Región', _student!.region!));
     }
 
     // País

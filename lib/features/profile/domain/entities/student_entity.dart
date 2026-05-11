@@ -10,6 +10,7 @@ class Student {
   final String? nickname;
   final DateTime? dateBirth;
   final String? country;
+  final String? region;
   final String? educationalCenter;
   final String gender;
   final int? userType;
@@ -23,6 +24,7 @@ class Student {
     this.nickname,
     this.dateBirth,
     this.country,
+    this.region,
     this.educationalCenter,
     required this.gender,
     this.userType,
@@ -39,6 +41,7 @@ class Student {
       nickname: json['nickname'],
       dateBirth: json['dateBirth'] != null ? DateTime.parse(json['dateBirth']) : null,
       country: json['country'],
+      region: json['region'],
       educationalCenter: json['educationalCenter'],
       gender: json['gender'],
       userType: json['userType'],
@@ -56,6 +59,7 @@ class Student {
       'nickname': nickname,
       'dateBirth': dateBirth?.toIso8601String(),
       'country': country,
+      'region': region,
       'educationalCenter': educationalCenter,
       'gender': gender,
       'userType': userType,
@@ -72,6 +76,7 @@ class Student {
     String? nickname,
     DateTime? dateBirth,
     String? country,
+    String? region,
     String? educationalCenter,
     String? gender,
     int? userType,
@@ -85,6 +90,7 @@ class Student {
       nickname: nickname ?? this.nickname,
       dateBirth: dateBirth ?? this.dateBirth,
       country: country ?? this.country,
+      region: region ?? this.region,
       educationalCenter: educationalCenter ?? this.educationalCenter,
       gender: gender ?? this.gender,
       userType: userType ?? this.userType,

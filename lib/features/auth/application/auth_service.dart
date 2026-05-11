@@ -7,6 +7,12 @@ import '../../../core/constants/api_constants.dart';
 /// Service responsible for handling authentication-related local storage,
 /// token validation, and user identity extraction.
 class AuthService {
+  // Instance methods for DI/Mocking
+  Future<int?> getUserIdInstance() => getUserId();
+  Future<String?> getAuthTokenInstance() => getAuthToken();
+  Future<String?> getValidTokenInstance() => getValidToken();
+  Future<int?> getStoredUserIdInstance() => getStoredUserId();
+
   // Local storage keys
   static const String _userIdKey = 'user_id';
   static const String _userEmailKey = 'user_email';

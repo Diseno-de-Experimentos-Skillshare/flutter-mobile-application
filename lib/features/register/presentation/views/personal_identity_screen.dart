@@ -17,6 +17,7 @@ class PersonalIdentityScreen extends StatefulWidget {
   final String lastName;
   final DateTime dateOfBirth;
   final String country;
+  final String region;
   final String educationalCenter;
   final int studentType;
 
@@ -28,6 +29,7 @@ class PersonalIdentityScreen extends StatefulWidget {
     required this.lastName,
     required this.dateOfBirth,
     required this.country,
+    required this.region,
     required this.educationalCenter,
     required this.studentType,
   });
@@ -107,6 +109,7 @@ class _PersonalIdentityScreenState extends State<PersonalIdentityScreen> {
             : _nicknameController.text.trim(),
         'dateBirth': widget.dateOfBirth.toIso8601String(),
         'country': widget.country,
+        'region': widget.region,
         'educationalCenter': widget.educationalCenter,
         'gender': _selectedGender,
         'userType': widget.studentType,

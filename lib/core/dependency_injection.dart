@@ -7,11 +7,17 @@ import 'package:skillshare/features/auth/domain/use_cases/register_use_case.dart
 import '../features/auth/infrastructure/datasources/remote/auth_remote_data_source.dart';
 import '../features/auth/infrastructure/datasources/remote/auth_remote_data_source_impl.dart';
 import '../features/auth/infrastructure/repositories/auth_repository_impl.dart';
+import '../features/auth/application/auth_service.dart';
+import '../features/groups/services/group_service.dart';
+import '../features/files/services/file_service.dart';
+import '../features/profile/services/student_service.dart';
 import 'constants/api_constants.dart';
 
 final GetIt getIt = GetIt.instance;
 
 void setupDependencies() {
+  if (getIt.isRegistered<Dio>()) return;
+
   getIt.registerLazySingleton<Dio>(() => Dio()
     ..options.baseUrl = ApiConstants.baseUrl
     ..options.connectTimeout = const Duration(seconds: 30)
@@ -36,4 +42,9 @@ void setupDependencies() {
   getIt.registerLazySingleton<RegisterUseCase>(
         () => RegisterUseCase(getIt<AuthRepository>()),
   );
+
+  getIt.registerLazySingleton<StudentService>(() => StudentService());
+  getIt.registerLazySingleton<GroupService>(() => GroupService());
+  getIt.registerLazySingleton<FileService>(() => FileService());
+  getIt.registerLazySingleton<AuthService>(() => AuthService());
 }

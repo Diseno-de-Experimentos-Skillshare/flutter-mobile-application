@@ -159,6 +159,19 @@ class GroupService {
     }
   }
 
+  // Instance methods for DI/Mocking
+  Future<List<Map<String, dynamic>>> getUserGroupsInstance(int userId, String token) =>
+      getUserGroups(userId, token);
+
+  Future<List<Map<String, dynamic>>> getFeaturedGroupsInstance(int userId, String token) =>
+      getFeaturedGroups(userId, token);
+
+  Future<List<Map<String, dynamic>>> getAllGroupsInstance(String token) =>
+      getAllGroups(token);
+
+  Future<List<Map<String, dynamic>>> getAllSubjectsInstance(String token) =>
+      getAllSubjects(token);
+
   // ==============================
   // Group Retrieval Operations
   // ==============================

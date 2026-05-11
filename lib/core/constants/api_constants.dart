@@ -1,14 +1,18 @@
 /// Contains all API endpoints and configuration for the application.
 /// Centralizes URL construction to ensure consistency and easy maintenance.
 class ApiConstants {
-  /// Base URL for all API requests
-  static const String baseUrl =
-      'https://skillshare-flutter-backend.onrender.com/api';
 
-  static const String wsBaseUrl = 'skillshare-flutter-backend.onrender.com';
+  // Reemplaza esto con tu URL real de Render
+  static const String _baseUrlHost = 'skillshare-backend-fx9v.onrender.com';
 
-  static const String fileBaseUrl =
-      'https://skillshare-flutter-backend.onrender.com';
+  /// Base URL for all API requests (HTTPS es obligatorio en Render)
+  static const String baseUrl = 'https://$_baseUrlHost/api';
+
+  /// Para WebSockets se usa el protocolo wss:// (Secure WebSocket)
+  static const String wsBaseUrl = 'wss://$_baseUrlHost';
+
+  /// Base URL para archivos (si usas Firebase, esto se manejará con links directos de Firebase)
+  static const String fileBaseUrl = 'https://$_baseUrlHost';
 
   // Auth endpoints
   static final String loginEndpoint = '$baseUrl/Auth/login';
@@ -53,6 +57,8 @@ class ApiConstants {
   static String documentStatisticsGroup(int groupId) =>
       '$documentBase/statistics/group/$groupId';
   static String popularSubjectsForDocuments = '$documentBase/subjects/popular';
+  static String userFavoriteDocuments = '$documentBase/favorites';
+  static String documentFavorite(int documentId) => '$documentBase/$documentId/favorite';
 
   // Chat endpoints
   static String get chatBase => '$baseUrl/groups';
@@ -64,11 +70,11 @@ class ApiConstants {
   static String markMessageAsRead(int groupId, int messageId) =>
       '$chatBase/$groupId/chat/messages/$messageId/read';
 
-  // WebSocket chat endpoint
+  // WebSocket chat endpoint - ACTUALIZADO A WSS
   static String webSocketChat(int groupId) =>
-      'wss://$wsBaseUrl/ws/chat/$groupId';
+      '$wsBaseUrl/ws/chat/$groupId';
 
-  // File upload endpoints
+  // File upload endpoints (Se mantienen para compatibilidad, pero ahora viajan a Render)
   static String get uploadBase => '$fileBaseUrl/uploads';
   static String audioUploadUrl(String fileName) => '$uploadBase/audio/$fileName';
   static String imageUploadUrl(String fileName) => '$uploadBase/images/$fileName';
@@ -86,9 +92,9 @@ class ApiConstants {
   static String userCallStats = '$callBase/user-stats';
   static String activeCall(int groupId) => '$callBase/active-call/$groupId';
 
-  // WebSocket endpoints
+  // WebSocket endpoints - ACTUALIZADO A WSS
   static String webSocketCall(String callId, String userId) =>
-      'wss://$wsBaseUrl/ws/call/$callId?userId=$userId';
+      '$wsBaseUrl/ws/call/$callId?userId=$userId';
 
   /// Standard headers for API requests without authentication
   static Map<String, String> get headers {
@@ -107,15 +113,10 @@ class ApiConstants {
   /// Helper method to build complete file URLs
   static String buildFileUrl(String? filePath) {
     if (filePath == null || filePath.isEmpty) return '';
-
+    // Si el backend devuelve un link completo de Firebase, se usa ese directamente
     if (filePath.startsWith('http://') || filePath.startsWith('https://')) {
       return filePath;
     }
-
-    if (filePath.startsWith('data:')) {
-      return filePath;
-    }
-
     return '$fileBaseUrl/uploads/images/$filePath';
   }
 

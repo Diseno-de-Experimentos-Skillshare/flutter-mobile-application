@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:get_it/get_it.dart';
 import '../../../auth/application/auth_service.dart';
 import '../../../settings/presentation/views/settings_screen.dart';
 import '../../domain/entities/student_entity.dart';
@@ -9,6 +10,7 @@ import '../widgets/profile_stats_widget.dart';
 import 'all_user_groups_screen.dart';
 import 'edit_profile_screen.dart';
 import '../../../groups/services/group_service.dart';
+import '../../../files/services/file_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -18,25 +20,33 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final StudentService _studentService = StudentService();
+  late final StudentService _studentService;
+  late final GroupService _groupService;
+  late final FileService _fileService;
+  late final AuthService _authService;
   Student? _student;
   bool _isLoading = true;
   List<Map<String, dynamic>> _userGroups = [];
   int _createdGroupsCount = 0;
   int _joinedGroupsCount = 0;
+  int _sharedFilesCount = 0;
 
   @override
   void initState() {
     super.initState();
+    _studentService = GetIt.instance<StudentService>();
+    _groupService = GetIt.instance<GroupService>();
+    _fileService = GetIt.instance<FileService>();
+    _authService = GetIt.instance<AuthService>();
     _loadStudentData();
   }
 
   Future<void> _loadStudentData() async {
     try {
-      final int? userId = await AuthService.getUserId();
-      final String? token = await AuthService.getAuthToken();
+      final int? userId = await _authService.getUserIdInstance();
+      final String? token = await _authService.getAuthTokenInstance();
 
-      print('🔍 DEBUG - UserId from AuthService: $userId');
+      print('🔍 DEBUG - UserId from AuthService Instance: $userId');
 
       if (userId == null || token == null) {
         print('❌ No authenticated user found');
@@ -53,8 +63,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       print('📊 DEBUG - Student data received: $student');
 
       // Cargar grupos del usuario
-      final userGroups = await GroupService.getUserGroups(userId, token);
+      final userGroups = await _groupService.getUserGroupsInstance(userId, token);
       print('📊 DEBUG - User groups loaded: ${userGroups.length}');
+
+      // Cargar documentos del usuario
+      final userFiles = await _fileService.getUserDocumentsInstance(token);
+      print('📊 DEBUG - User files loaded: ${userFiles.length}');
 
       // Contar grupos creados vs unidos
       int createdCount = 0;
@@ -76,6 +90,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _userGroups = userGroups;
         _createdGroupsCount = createdCount;
         _joinedGroupsCount = joinedCount;
+        _sharedFilesCount = userFiles.length;
         _isLoading = false;
       });
 
@@ -279,14 +294,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(width: 12),
             ],
-            if (_student!.country != null) ...[
+            if (_student!.country != null || _student!.region != null) ...[
               Text(
                 _student!.countryFlag,
                 style: const TextStyle(fontSize: 14),
               ),
               const SizedBox(width: 4),
               Text(
-                _student!.country!,
+                _student!.region != null && _student!.region!.isNotEmpty
+                    ? '${_student!.region!}, ${_student!.country ?? ''}'
+                    : _student!.country!,
                 style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
               ),
             ],
@@ -493,7 +510,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               ProfileStatsWidget(
                 groupsCount: _createdGroupsCount.toString(),
-                docsCount: '0',
+                docsCount: _sharedFilesCount.toString(),
                 friendsCount: _joinedGroupsCount.toString(),
               ),
 

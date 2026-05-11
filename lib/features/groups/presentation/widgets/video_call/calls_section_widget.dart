@@ -25,6 +25,7 @@ class _CallsSectionWidgetState extends State<CallsSectionWidget> {
   Map<String, dynamic> _userStats = {};
   bool _isLoading = true;
   bool _isRefreshing = false;
+  bool _hasActiveCall = false;
 
   @override
   void initState() {
@@ -42,11 +43,24 @@ class _CallsSectionWidgetState extends State<CallsSectionWidget> {
       await _loadCallHistory(token);
       await _loadCallStats(token);
       await _loadUserStats(token);
+      await _checkActiveCall(token);
 
       setState(() => _isLoading = false);
     } catch (e) {
       print('Error loading call data: $e');
       setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _checkActiveCall(String token) async {
+    try {
+      final activeCall = await CallService.getActiveCall(widget.groupId, token);
+      setState(() {
+        _hasActiveCall = activeCall['success'] == true;
+      });
+    } catch (e) {
+      print('Error checking active call: $e');
+      setState(() => _hasActiveCall = false);
     }
   }
 
@@ -453,12 +467,20 @@ class _CallsSectionWidgetState extends State<CallsSectionWidget> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            const Color(0xFF9B59B6).withOpacity(0.1),
-            const Color(0xFF3498DB).withOpacity(0.05),
+            _hasActiveCall
+                ? Colors.green.withOpacity(0.1)
+                : const Color(0xFF9B59B6).withOpacity(0.1),
+            _hasActiveCall
+                ? Colors.green.withOpacity(0.05)
+                : const Color(0xFF3498DB).withOpacity(0.05),
           ],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF9B59B6).withOpacity(0.2)),
+        border: Border.all(
+          color: _hasActiveCall
+              ? Colors.green.withOpacity(0.2)
+              : const Color(0xFF9B59B6).withOpacity(0.2),
+        ),
       ),
       child: Row(
         children: [
@@ -467,7 +489,7 @@ class _CallsSectionWidgetState extends State<CallsSectionWidget> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Iniciar Videollamada',
+                  _hasActiveCall ? 'Llamada en curso' : 'Iniciar Videollamada',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -476,16 +498,18 @@ class _CallsSectionWidgetState extends State<CallsSectionWidget> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Conéctate con los miembros del grupo',
+                  _hasActiveCall
+                      ? 'Hay una llamada activa. ¡Únete ahora!'
+                      : 'Conéctate con los miembros del grupo',
                   style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 16),
-          FloatingActionButton(
-            onPressed: () {
-              Navigator.push(
+          FloatingActionButton.extended(
+            onPressed: () async {
+              final result = await Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (context) => VideoCallScreen(
@@ -494,9 +518,21 @@ class _CallsSectionWidgetState extends State<CallsSectionWidget> {
                   ),
                 ),
               );
+              // Refrescar datos al volver de la llamada
+              _refreshData();
             },
-            backgroundColor: const Color(0xFF9B59B6),
-            child: const Icon(Icons.video_call_rounded, color: Colors.white),
+            backgroundColor: _hasActiveCall ? Colors.green : const Color(0xFF9B59B6),
+            icon: Icon(
+              _hasActiveCall ? Icons.group_add_rounded : Icons.video_call_rounded,
+              color: Colors.white,
+            ),
+            label: Text(
+              _hasActiveCall ? 'UNIRSE' : 'INICIAR',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
         ],
       ),

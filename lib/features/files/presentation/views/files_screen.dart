@@ -40,13 +40,32 @@ class _MyFilesScreenState extends State<MyFilesScreen>
   };
   bool _isLoading = true;
 
+  // Filtros
+  int _selectedTimeFilter = 0; // 0: Todos, 1: Hoy, 2: Esta semana, 3: Este mes
+
   // Para manejar archivos favoritos (seguiríamos necesitando la implementación backend)
   final Set<int> _favoriteFiles = Set<int>();
+
+  int? _userId;
+
+  Future<void> _loadUserId() async {
+    final id = await AuthService.getStoredUserId();
+    if (mounted) {
+      setState(() {
+        _userId = id;
+      });
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging) {
+        _filterFiles();
+      }
+    });
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 300),
       vsync: this,
@@ -54,6 +73,7 @@ class _MyFilesScreenState extends State<MyFilesScreen>
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
+    _loadUserId();
     _loadData();
   }
 
@@ -116,6 +136,11 @@ class _MyFilesScreenState extends State<MyFilesScreen>
         _userGroups = await GroupService.getUserGroups(userId, token);
       }
 
+      // Cargar IDs de documentos favoritos desde el backend
+      final favoriteIds = await FileService.getFavoriteDocumentIds(token);
+      _favoriteFiles.clear();
+      _favoriteFiles.addAll(favoriteIds);
+
       _filterFiles();
     } catch (e) {
       print('Error loading data: $e');
@@ -142,29 +167,70 @@ class _MyFilesScreenState extends State<MyFilesScreen>
       }).toList();
     }
 
-    // Filtro por pestaña
     final now = DateTime.now();
+
+    // Filtro de tiempo (Hoy, Semana, Mes)
+    if (_selectedTimeFilter > 0) {
+      filtered = filtered.where((file) {
+        try {
+          final uploadDate = DateTime.parse(file['uploadDate']);
+          final difference = now.difference(uploadDate).inDays;
+
+          switch (_selectedTimeFilter) {
+            case 1: // Hoy
+              return difference == 0 && uploadDate.day == now.day;
+            case 2: // Esta semana
+              return difference <= 7;
+            case 3: // Este mes
+              return difference <= 30;
+            default:
+              return true;
+          }
+        } catch (e) {
+          return true;
+        }
+      }).toList();
+    }
+
+    // Filtro por pestaña
     switch (_tabController.index) {
       case 1: // Recientes (última semana)
         filtered = filtered.where((file) {
-          final uploadDate = DateTime.parse(file['uploadDate']);
-          return now.difference(uploadDate).inDays <= 7;
+          try {
+            final uploadDate = DateTime.parse(file['uploadDate']);
+            return now.difference(uploadDate).inDays <= 7;
+          } catch (e) {
+            return false;
+          }
         }).toList();
         break;
       case 2: // Favoritos
-        // Implementar cuando tengamos backend para favoritos
         filtered = filtered
             .where((file) => _favoriteFiles.contains(file['id']))
             .toList();
         break;
       case 3: // Subidos por mí
-        filtered = filtered
-            .where((file) => file['userId'] == _getCurrentUserId())
-            .toList();
+        filtered = filtered.where((file) {
+          final userId = _getCurrentUserIdSync();
+          return file['userId'] == userId;
+        }).toList();
         break;
     }
 
     setState(() => _filteredFiles = filtered);
+  }
+
+  int? _currentUserId;
+
+  int? _getCurrentUserIdSync() {
+    if (_currentUserId != null) return _currentUserId;
+    AuthService.getUserId().then((id) {
+      if (mounted && id != _currentUserId) {
+        setState(() => _currentUserId = id);
+        _filterFiles();
+      }
+    });
+    return _currentUserId;
   }
 
   Future<void> _showUploadOptions() async {
@@ -199,7 +265,30 @@ class _MyFilesScreenState extends State<MyFilesScreen>
             ),
             const SizedBox(height: 24),
 
-            // Opción: Foto
+            // Opción: Cámara
+            ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF9B59B6).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.camera_alt, color: Color(0xFF9B59B6)),
+              ),
+              title: const Text(
+                'Cámara',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text('Tomar una foto ahora'),
+              onTap: () {
+                Navigator.pop(context);
+                _takePhoto();
+              },
+            ),
+
+            const Divider(),
+
+            // Opción: Galería
             ListTile(
               leading: Container(
                 padding: const EdgeInsets.all(12),
@@ -207,16 +296,16 @@ class _MyFilesScreenState extends State<MyFilesScreen>
                   color: const Color(0xFF3498DB).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.photo_camera, color: Color(0xFF3498DB)),
+                child: const Icon(Icons.photo_library, color: Color(0xFF3498DB)),
               ),
               title: const Text(
-                'Foto',
+                'Galería',
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
-              subtitle: const Text('Tomar una foto o seleccionar de galería'),
+              subtitle: const Text('Seleccionar una imagen existente'),
               onTap: () {
                 Navigator.pop(context);
-                _selectPhoto();
+                _pickFromGallery();
               },
             ),
 
@@ -246,29 +335,6 @@ class _MyFilesScreenState extends State<MyFilesScreen>
               },
             ),
 
-            const Divider(),
-
-            // Opción: Google Drive (opcional)
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF4285F4).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.cloud, color: Color(0xFF4285F4)),
-              ),
-              title: const Text(
-                'Google Drive',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: const Text('Importar desde tu cuenta de Google'),
-              onTap: () {
-                Navigator.pop(context);
-                _importFromGoogleDrive();
-              },
-            ),
-
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
@@ -292,7 +358,19 @@ class _MyFilesScreenState extends State<MyFilesScreen>
     );
   }
 
-  Future<void> _selectPhoto() async {
+  Future<void> _takePhoto() async {
+    final ImagePicker picker = ImagePicker();
+    final XFile? image = await picker.pickImage(
+      source: ImageSource.camera,
+      imageQuality: 85,
+    );
+
+    if (image != null && mounted) {
+      await _showUploadDialog(File(image.path));
+    }
+  }
+
+  Future<void> _pickFromGallery() async {
     final ImagePicker picker = ImagePicker();
     final XFile? image = await picker.pickImage(
       source: ImageSource.gallery,
@@ -536,27 +614,32 @@ class _MyFilesScreenState extends State<MyFilesScreen>
       final token = await AuthService.getAuthToken();
       if (token == null) return;
 
-      // Aquí implementarías la llamada al backend para marcar como favorito
-      setState(() {
-        if (_favoriteFiles.contains(file['id'])) {
-          _favoriteFiles.remove(file['id']);
-        } else {
-          _favoriteFiles.add(file['id']);
-        }
-      });
+      final success = await FileService.toggleFavorite(file['id'], token);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _favoriteFiles.contains(file['id'])
-                ? 'Añadido a favoritos'
-                : 'Removido de favoritos',
+      if (success) {
+        setState(() {
+          if (_favoriteFiles.contains(file['id'])) {
+            _favoriteFiles.remove(file['id']);
+          } else {
+            _favoriteFiles.add(file['id']);
+          }
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _favoriteFiles.contains(file['id'])
+                  ? 'Añadido a favoritos'
+                  : 'Removido de favoritos',
+            ),
+            backgroundColor: const Color(0xFF27AE60),
           ),
-          backgroundColor: const Color(0xFF27AE60),
-        ),
-      );
+        );
 
-      _filterFiles(); // Actualizar filtros
+        _filterFiles(); // Actualizar filtros
+      } else {
+        throw Exception('No se pudo actualizar el favorito en el servidor');
+      }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -681,9 +764,7 @@ class _MyFilesScreenState extends State<MyFilesScreen>
   }
 
   int? _getCurrentUserId() {
-    // Implementar obtención del ID del usuario actual
-    // Por ahora retornamos null
-    return null;
+    return _userId;
   }
 
   @override
@@ -1395,36 +1476,36 @@ class _MyFilesScreenState extends State<MyFilesScreen>
                     'Todos',
                     Icons.all_inclusive,
                     const Color(0xFF9B59B6),
-                    false,
+                    _selectedTimeFilter == 0,
                     () {
-                      // Implementar lógica de filtro
+                      setState(() => _selectedTimeFilter = 0);
                     },
                   ),
                   _buildFilterChip(
                     'Hoy',
                     Icons.today,
                     const Color(0xFF9B59B6),
-                    false,
+                    _selectedTimeFilter == 1,
                     () {
-                      // Implementar lógica de filtro
+                      setState(() => _selectedTimeFilter = 1);
                     },
                   ),
                   _buildFilterChip(
                     'Esta semana',
                     Icons.date_range,
                     const Color(0xFF9B59B6),
-                    false,
+                    _selectedTimeFilter == 2,
                     () {
-                      // Implementar lógica de filtro
+                      setState(() => _selectedTimeFilter = 2);
                     },
                   ),
                   _buildFilterChip(
                     'Este mes',
                     Icons.calendar_month,
                     const Color(0xFF9B59B6),
-                    false,
+                    _selectedTimeFilter == 3,
                     () {
-                      // Implementar lógica de filtro
+                      setState(() => _selectedTimeFilter = 3);
                     },
                   ),
                 ],
@@ -1435,6 +1516,10 @@ class _MyFilesScreenState extends State<MyFilesScreen>
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () {
+                        this.setState(() {
+                          _selectedTimeFilter = 0;
+                        });
+                        _filterFiles();
                         Navigator.pop(context);
                       },
                       style: ElevatedButton.styleFrom(
@@ -1456,8 +1541,8 @@ class _MyFilesScreenState extends State<MyFilesScreen>
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () {
+                        _filterFiles();
                         Navigator.pop(context);
-                        // Aplicar filtros
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF0F4C75),

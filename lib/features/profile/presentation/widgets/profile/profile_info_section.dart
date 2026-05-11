@@ -171,9 +171,9 @@ class ProfileInfoSection extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (student.age != null) _buildAgeInfo(student.age!),
-        if (student.age != null && student.country != null)
+        if (student.age != null && (student.country != null || student.region != null))
           const SizedBox(width: 12),
-        if (student.country != null) _buildCountryInfo(student),
+        if (student.country != null || student.region != null) _buildLocationInfo(student),
       ],
     );
   }
@@ -191,7 +191,17 @@ class ProfileInfoSection extends StatelessWidget {
     );
   }
 
-  Widget _buildCountryInfo(Student student) {
+  Widget _buildLocationInfo(Student student) {
+    String locationText = '';
+    if (student.region != null) {
+      locationText = student.region!;
+      if (student.country != null) {
+        locationText += ', ${student.country}';
+      }
+    } else if (student.country != null) {
+      locationText = student.country!;
+    }
+
     return Row(
       children: [
         Text(
@@ -200,7 +210,7 @@ class ProfileInfoSection extends StatelessWidget {
         ),
         const SizedBox(width: 4),
         Text(
-          student.country!,
+          locationText,
           style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
         ),
       ],

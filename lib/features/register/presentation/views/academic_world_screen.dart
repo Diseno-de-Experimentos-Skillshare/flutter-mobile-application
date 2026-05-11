@@ -26,28 +26,36 @@ class _AcademicWorldScreenState extends State<AcademicWorldScreen> {
   final _educationalCenterController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
-  String? _selectedCountry;
+  String? _selectedRegion;
   int? _selectedStudentType;
 
-  final Map<String, String> _countries = {
-    'Perú': '🇵🇪',
-    'México': '🇲🇽',
-    'Canada': '🇨🇦',
-    'United States': '🇺🇸',
-    'Spain': '🇪🇸',
-    'Argentina': '🇦🇷',
-    'Chile': '🇨🇱',
-    'Colombia': '🇨🇴',
-    'Brazil': '🇧🇷',
-    'United Kingdom': '🇬🇧',
-    'France': '🇫🇷',
-    'Germany': '🇩🇪',
-    'Italy': '🇮🇹',
-    'Japan': '🇯🇵',
-    'China': '🇨🇳',
-    'India': '🇮🇳',
-    'Australia': '🇦🇺',
-  };
+  final List<String> _regions = [
+    'Amazonas',
+    'Áncash',
+    'Apurímac',
+    'Arequipa',
+    'Ayacucho',
+    'Cajamarca',
+    'Callao',
+    'Cusco',
+    'Huancavelica',
+    'Huánuco',
+    'Ica',
+    'Junín',
+    'La Libertad',
+    'Lambayeque',
+    'Lima',
+    'Loreto',
+    'Madre de Dios',
+    'Moquegua',
+    'Pasco',
+    'Piura',
+    'Puno',
+    'San Martín',
+    'Tacna',
+    'Tumbes',
+    'Ucayali',
+  ];
 
   final List<Map<String, dynamic>> _studentTypes = [
     {'id': 1, 'label': 'High School'},
@@ -68,10 +76,10 @@ class _AcademicWorldScreenState extends State<AcademicWorldScreen> {
       return;
     }
 
-    if (_selectedCountry == null) {
+    if (_selectedRegion == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Please select your country'),
+          content: Text('Please select your region'),
           backgroundColor: AppTheme.errorColor,
         ),
       );
@@ -97,7 +105,8 @@ class _AcademicWorldScreenState extends State<AcademicWorldScreen> {
           firstName: widget.firstName,
           lastName: widget.lastName,
           dateOfBirth: widget.dateOfBirth,
-          country: _selectedCountry!,
+          country: 'Perú',
+          region: _selectedRegion!,
           educationalCenter: _educationalCenterController.text.trim(),
           studentType: _selectedStudentType!,
         ),
@@ -129,7 +138,7 @@ class _AcademicWorldScreenState extends State<AcademicWorldScreen> {
                   const SizedBox(height: 30),
                   _buildTitle(),
                   const SizedBox(height: 30),
-                  _buildCountryField(),
+                  _buildRegionField(),
                   const SizedBox(height: 20),
                   _buildEducationalCenterField(),
                   const SizedBox(height: 30),
@@ -170,21 +179,18 @@ class _AcademicWorldScreenState extends State<AcademicWorldScreen> {
     );
   }
 
-  Widget _buildCountryField() {
+  Widget _buildRegionField() {
     return DropdownButtonFormField<String>(
-      value: _selectedCountry,
-      items: _countries.entries.map((entry) {
+      value: _selectedRegion,
+      items: _regions.map((region) {
         return DropdownMenuItem(
-          value: entry.key,
+          value: region,
           child: Row(
             children: [
-              Text(
-                entry.value,
-                style: TextStyle(fontSize: 20),
-              ),
+              const Icon(Icons.location_on_outlined, size: 20),
               const SizedBox(width: 10),
               Text(
-                entry.key,
+                region,
                 style: TextStyle(
                   fontSize: 16,
                   color: AppTheme.textImportant,
@@ -197,7 +203,7 @@ class _AcademicWorldScreenState extends State<AcademicWorldScreen> {
       }).toList(),
       onChanged: (value) {
         setState(() {
-          _selectedCountry = value;
+          _selectedRegion = value;
         });
       },
       style: TextStyle(
@@ -207,20 +213,11 @@ class _AcademicWorldScreenState extends State<AcademicWorldScreen> {
       ),
       decoration: InputDecoration(
         prefixIcon: Icon(
-          Icons.public,
+          Icons.map_outlined,
           color: AppTheme.iconLessImportant,
           size: 20,
         ),
-        suffixIcon: _selectedCountry != null
-            ? Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: Text(
-            _countries[_selectedCountry]!,
-            style: TextStyle(fontSize: 24),
-          ),
-        )
-            : null,
-        labelText: 'Country',
+        labelText: 'Region (Perú)',
         labelStyle: TextStyle(
           fontSize: 16,
           color: AppTheme.iconLessImportant,

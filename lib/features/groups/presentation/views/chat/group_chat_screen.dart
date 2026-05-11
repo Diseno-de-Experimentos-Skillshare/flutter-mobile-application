@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:photo_view/photo_view.dart';
 import '../../../../../core/constants/api_constants.dart';
 import '../../../../../core/utils/file_utils.dart';
@@ -46,6 +48,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   @override
   void initState() {
     super.initState();
+    _initializeChat(); // Enable real-time chat on initialization
 
     _messageController.addListener(() {
       final hasTextNow = _messageController.text.trim().isNotEmpty;
@@ -804,15 +807,70 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   }
 
   Future<void> _pickImageFromGallery() async {
-    // Implement image picker from gallery
+    final ImagePicker picker = ImagePicker();
+    final XFile? image = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 70,
+    );
+
+    if (image != null) {
+      _sendImage(File(image.path), image.name);
+    }
   }
 
   Future<void> _pickImageFromCamera() async {
-    // Implement image picker from camera
+    final ImagePicker picker = ImagePicker();
+    final XFile? image = await picker.pickImage(
+      source: ImageSource.camera,
+      imageQuality: 70,
+    );
+
+    if (image != null) {
+      _sendImage(File(image.path), image.name);
+    }
   }
 
   Future<void> _pickFile() async {
-    // Implement file picker
+    final FilePickerResult? result = await FilePicker.platform.pickFiles();
+
+    if (result != null && result.files.single.path != null) {
+      final file = File(result.files.single.path!);
+      _sendFile(file, result.files.single.name);
+    }
+  }
+
+  Future<void> _sendFile(File file, String fileName) async {
+    final token = await AuthService.getAuthToken();
+    if (token == null) return;
+
+    setState(() => _isSending = true);
+
+    try {
+      final fileSize = await file.length();
+      final base64File = await FileUtils.fileToBase64(file);
+      final dataUrl = FileUtils.createDataUrl(base64File, fileName);
+
+      final message = await ChatService.sendFileMessage(
+        groupId: widget.groupId,
+        token: token,
+        fileBase64: dataUrl,
+        fileName: fileName,
+        fileSize: fileSize,
+        replyToMessageId: _replyingTo?.id,
+      );
+
+      if (message != null) {
+        setState(() {
+          _messages.add(message);
+          _clearReplyAndEdit();
+        });
+        _scrollToBottom();
+      }
+    } catch (e) {
+      _showErrorSnackbar('Failed to send file');
+    } finally {
+      setState(() => _isSending = false);
+    }
   }
 
   String _getMessageTypeLabel(String type) {

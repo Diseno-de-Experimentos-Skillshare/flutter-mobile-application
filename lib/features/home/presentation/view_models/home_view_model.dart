@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
 import 'package:skillshare/features/auth/application/auth_service.dart';
 
 import '../../../groups/services/group_service.dart';
@@ -9,7 +10,8 @@ import '../../../shared/subject/subject_utils.dart';
 /// Handles user authentication data, loading featured groups,
 /// detecting popular subjects, auto-refreshing data, and notifying the UI.
 class HomeViewModel with ChangeNotifier {
-  final GroupService _groupService = GroupService();
+  final GroupService _groupService = GetIt.instance<GroupService>();
+  final AuthService _authService = GetIt.instance<AuthService>();
 
   List<Map<String, dynamic>> _featuredGroups = [];
   List<Map<String, dynamic>> _popularSubjects = [];
@@ -39,7 +41,7 @@ class HomeViewModel with ChangeNotifier {
   Future<void> _loadUserData() async {
     try {
       // Get and validate token
-      _token = await AuthService.getValidToken();
+      _token = await _authService.getValidTokenInstance();
 
       if (_token == null) {
         _error = 'Session expired. Please login again.';
@@ -48,7 +50,7 @@ class HomeViewModel with ChangeNotifier {
       }
 
       // Get user ID
-      _userId = await AuthService.getStoredUserId();
+      _userId = await _authService.getStoredUserIdInstance();
 
       if (_userId == null || _userId! <= 0) {
         _error = 'User not authenticated';
@@ -77,7 +79,7 @@ class HomeViewModel with ChangeNotifier {
   Future<void> _refreshDataSilently() async {
     try {
       // Validate token before making requests
-      final validToken = await AuthService.getValidToken();
+      final validToken = await _authService.getValidTokenInstance();
       if (validToken == null) {
         _token = null;
         _error = 'Session expired. Please login again.';
@@ -90,12 +92,12 @@ class HomeViewModel with ChangeNotifier {
         _token = validToken;
       }
 
-      final newFeaturedGroups = await GroupService.getFeaturedGroups(
+      final newFeaturedGroups = await _groupService.getFeaturedGroupsInstance(
         _userId!,
         _token!,
       );
-      final allGroups = await GroupService.getAllGroups(_token!);
-      final allSubjects = await GroupService.getAllSubjects(_token!);
+      final allGroups = await _groupService.getAllGroupsInstance(_token!);
+      final allSubjects = await _groupService.getAllSubjectsInstance(_token!);
       final newPopularSubjects = SubjectUtils.getPopularSubjects(
         allSubjects,
         allGroups,
