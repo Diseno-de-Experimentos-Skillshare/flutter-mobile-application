@@ -1,0 +1,39 @@
+name: SonarCloud Analysis
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  sonarcloud:
+    name: SonarCloud
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
+
+      # Configurar Flutter
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          
+      # Descargar dependencias
+      - name: Install dependencies
+        run: flutter pub get
+
+      # (Opcional) Correr las pruebas si tienes pruebas unitarias configuradas para subir la cobertura
+      # - name: Run Tests
+      #   run: flutter test --coverage
+
+      # Correr el escáner de SonarCloud
+      - name: SonarCloud Scan
+        uses: SonarSource/sonarcloud-github-action@master
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # Se genera automáticamente, no tienes que hacer nada con esto
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}    # Tienes que agregar este token en GitHub Secrets
