@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:http/http.dart' as http;
+import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/dependency_injection.dart';
+import '../../../../core/services/push_notification_service.dart';
 import '../../../core/constants/api_constants.dart';
 
 /// Service responsible for handling authentication-related local storage,
@@ -28,6 +30,9 @@ class AuthService {
     await prefs.setInt(_userIdKey, userId);
     await prefs.setString(_userEmailKey, email);
     await prefs.setString(_authTokenKey, token);
+
+    // Asociar token FCM de forma asíncrona
+    PushNotificationService.retrieveAndUploadToken();
   }
 
   /// Returns stored user ID or null if not found.
@@ -109,14 +114,26 @@ class AuthService {
       final token = await getAuthToken();
       if (token == null) return false;
 
-      final response = await http.get(
-        Uri.parse(ApiConstants.validateTokenEndpoint),
-        headers: {'Authorization': 'Bearer $token'},
+      final response = await getIt<Dio>().get(
+        ApiConstants.validateTokenEndpoint,
+        options: Options(
+          headers: {'Authorization': 'Bearer $token'},
+        ),
       );
 
       return response.statusCode == 200;
+    } on DioException catch (e) {
+      // Only invalidate token if the backend explicitly rejects it as Unauthorized (401) or Forbidden (403)
+      if (e.response?.statusCode == 401 || e.response?.statusCode == 403) {
+        return false;
+      }
+      // For network errors (like timeouts, no connection, or server spin-up latency),
+      // we assume the token is still valid. The app will handle the connectivity issue
+      // gracefully in the UI instead of logging the user out.
+      return true;
     } catch (e) {
-      return false;
+      // In case of other unexpected errors, preserve the session
+      return true;
     }
   }
 

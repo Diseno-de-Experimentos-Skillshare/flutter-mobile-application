@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:skillshare/core/themes/app_theme.dart';
 import 'package:skillshare/features/register/presentation/views/completion_screen.dart';
+import 'package:skillshare/features/register/presentation/views/onboarding_recommendations_screen.dart';
+import 'package:skillshare/core/services/remote_config_service.dart';
 import 'package:get_it/get_it.dart';
 import 'package:skillshare/features/auth/domain/entities/user_entity.dart';
 import 'package:dio/dio.dart';
@@ -8,6 +10,7 @@ import 'package:skillshare/core/constants/api_constants.dart';
 import 'package:skillshare/features/auth/application/auth_service.dart';
 import 'package:skillshare/features/auth/domain/use_cases/login_use_case.dart';
 import 'package:skillshare/features/auth/domain/use_cases/register_use_case.dart';
+import 'package:skillshare/services/analytics.dart';
 
 /// Screen for collecting personal identity information during registration
 class PersonalIdentityScreen extends StatefulWidget {
@@ -118,17 +121,37 @@ class _PersonalIdentityScreenState extends State<PersonalIdentityScreen> {
 
       await _createStudent(studentData);
 
+      // Log sign_up event
+      await Analytics.logSignUp(method: 'email');
+
+      // Log funnel steps for registration and profile completion
+      await Analytics.logFunnelStep(step: 'registro', stepNumber: 1);
+      await Analytics.logFunnelStep(step: 'perfil', stepNumber: 2);
+
       if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => CompletionScreen(
-              nickname: _nicknameController.text.trim().isEmpty
-                  ? widget.firstName
-                  : _nicknameController.text.trim(),
+        final nicknameVal = _nicknameController.text.trim().isEmpty
+            ? widget.firstName
+            : _nicknameController.text.trim();
+
+        if (RemoteConfigService.showOnboardingRecommendation) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => OnboardingRecommendationsScreen(
+                nickname: nicknameVal,
+              ),
             ),
-          ),
-        );
+          );
+        } else {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => CompletionScreen(
+                nickname: nicknameVal,
+              ),
+            ),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {

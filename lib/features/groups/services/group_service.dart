@@ -1,5 +1,9 @@
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:firebase_performance/firebase_performance.dart';
+import 'chat/chat_service.dart';
+import '../../../../services/analytics.dart';
+import '../../../../core/services/remote_config_service.dart';
 
 import '../../../core/constants/api_constants.dart';
 
@@ -71,7 +75,7 @@ class GroupService {
         body: json.encode(body),
       );
 
-      return response.statusCode == 204;
+      return response.statusCode == 200 || response.statusCode == 204;
     } catch (e) {
       print('Error updating group: $e');
       return false;
@@ -89,7 +93,7 @@ class GroupService {
         },
       );
 
-      return response.statusCode == 204;
+      return response.statusCode == 200 || response.statusCode == 204;
     } catch (e) {
       print('Error deleting group: $e');
       return false;
@@ -101,7 +105,7 @@ class GroupService {
   // ==============================
 
   /// Join a study group.
-  static Future<bool> joinGroup(int groupId, String token) async {
+  static Future<bool> joinGroup(int groupId, String token, {String source = 'direct'}) async {
     try {
       final response = await http.post(
         Uri.parse(ApiConstants.joinGroup(groupId)),
@@ -110,7 +114,38 @@ class GroupService {
           'Content-Type': 'application/json',
         },
       );
-      return response.statusCode == 200;
+      
+      final bool success = response.statusCode == 200 || response.statusCode == 201;
+      
+      if (success) {
+        // Log group_join event
+        await Analytics.logGroupJoin(groupId: groupId, source: source);
+
+        // Log funnel_step (step 3)
+        await Analytics.logFunnelStep(
+          step: 'union_grupo',
+          stepNumber: 3,
+          extraInfo: 'source_$source',
+        );
+
+        // If chat_welcome_enabled is true, send the welcome message
+        final bool chatWelcomeEnabled = RemoteConfigService.showChatWelcome;
+        if (chatWelcomeEnabled) {
+          final welcomeSent = await ChatService.sendMessage(
+            groupId: groupId,
+            token: token,
+            messageType: 'text',
+            content: '¡Hola a todos! Me he unido al grupo. ¡Listo para aprender! 📚👋',
+          );
+          
+          if (welcomeSent != null) {
+            // Log message_sent event
+            await Analytics.logMessageSent(groupId: groupId, messageType: 'icebreaker');
+          }
+        }
+      }
+      
+      return success;
     } catch (e) {
       print('Error joining group: $e');
       return false;
@@ -172,6 +207,72 @@ class GroupService {
   Future<List<Map<String, dynamic>>> getAllSubjectsInstance(String token) =>
       getAllSubjects(token);
 
+  Future<List<Map<String, dynamic>>> getOnboardingRecommendationsInstance(String token) =>
+      getOnboardingRecommendations(token);
+
+  Future<List<Map<String, dynamic>>> getHomeRecommendationsInstance(String token) =>
+      getHomeRecommendations(token);
+
+  /// Get home recommendations.
+  static Future<List<Map<String, dynamic>>> getHomeRecommendations(String token) async {
+    final String urlString = '${ApiConstants.baseUrl}/recommendations';
+    final metric = FirebasePerformance.instance.newHttpMetric(urlString, HttpMethod.Get);
+    await metric.start();
+    try {
+      final response = await http.get(
+        Uri.parse(urlString),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      metric.httpResponseCode = response.statusCode;
+      metric.responsePayloadSize = response.bodyBytes.length;
+
+      if (response.statusCode == 200) {
+        return List<Map<String, dynamic>>.from(json.decode(response.body));
+      } else {
+        throw Exception('Failed to load home recommendations: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Error fetching home recommendations: $e');
+      return [];
+    } finally {
+      await metric.stop();
+    }
+  }
+
+  /// Get onboarding recommendations.
+  static Future<List<Map<String, dynamic>>> getOnboardingRecommendations(String token) async {
+    final String urlString = '${ApiConstants.baseUrl}/groups/recommended';
+    final metric = FirebasePerformance.instance.newHttpMetric(urlString, HttpMethod.Get);
+    await metric.start();
+    try {
+      final response = await http.get(
+        Uri.parse(urlString),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      metric.httpResponseCode = response.statusCode;
+      metric.responsePayloadSize = response.bodyBytes.length;
+
+      if (response.statusCode == 200) {
+        return List<Map<String, dynamic>>.from(json.decode(response.body));
+      } else {
+        throw Exception('Failed to load onboarding recommendations: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Error fetching onboarding recommendations: $e');
+      return [];
+    } finally {
+      await metric.stop();
+    }
+  }
+
   // ==============================
   // Group Retrieval Operations
   // ==============================
@@ -208,14 +309,20 @@ class GroupService {
 
   /// Get all groups for a user.
   static Future<List<Map<String, dynamic>>> getUserGroups(int userId, String token) async {
+    final String urlString = ApiConstants.studyGroupsByUserId(userId);
+    final metric = FirebasePerformance.instance.newHttpMetric(urlString, HttpMethod.Get);
+    await metric.start();
     try {
       final response = await http.get(
-        Uri.parse(ApiConstants.studyGroupsByUserId(userId)),
+        Uri.parse(urlString),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
         },
       );
+
+      metric.httpResponseCode = response.statusCode;
+      metric.responsePayloadSize = response.bodyBytes.length;
 
       if (response.statusCode == 200) {
         final data = List<Map<String, dynamic>>.from(json.decode(response.body));
@@ -236,19 +343,27 @@ class GroupService {
     } catch (e) {
       print('Error fetching user groups: $e');
       return [];
+    } finally {
+      await metric.stop();
     }
   }
 
   /// Get featured groups for a user.
   static Future<List<Map<String, dynamic>>> getFeaturedGroups(int userId, String token) async {
+    final String urlString = '${ApiConstants.studyGroupBase}/featured?userId=$userId';
+    final metric = FirebasePerformance.instance.newHttpMetric(urlString, HttpMethod.Get);
+    await metric.start();
     try {
       final response = await http.get(
-        Uri.parse('${ApiConstants.studyGroupBase}/featured?userId=$userId'),
+        Uri.parse(urlString),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
         },
       );
+
+      metric.httpResponseCode = response.statusCode;
+      metric.responsePayloadSize = response.bodyBytes.length;
 
       if (response.statusCode == 200) {
         final data = List<Map<String, dynamic>>.from(json.decode(response.body));
@@ -269,19 +384,27 @@ class GroupService {
     } catch (e) {
       print('Error fetching featured groups: $e');
       return [];
+    } finally {
+      await metric.stop();
     }
   }
 
   /// Get all groups.
   static Future<List<Map<String, dynamic>>> getAllGroups(String token) async {
+    final String urlString = ApiConstants.studyGroupBase;
+    final metric = FirebasePerformance.instance.newHttpMetric(urlString, HttpMethod.Get);
+    await metric.start();
     try {
       final response = await http.get(
-        Uri.parse(ApiConstants.studyGroupBase),
+        Uri.parse(urlString),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
         },
       );
+
+      metric.httpResponseCode = response.statusCode;
+      metric.responsePayloadSize = response.bodyBytes.length;
 
       if (response.statusCode == 200) {
         return List<Map<String, dynamic>>.from(json.decode(response.body));
@@ -291,6 +414,8 @@ class GroupService {
     } catch (e) {
       print('Error fetching all groups: $e');
       return [];
+    } finally {
+      await metric.stop();
     }
   }
 
@@ -300,30 +425,46 @@ class GroupService {
 
   /// Get popular subjects.
   static Future<List<Map<String, dynamic>>> getPopularSubjects(String token) async {
-    final response = await http.get(
-      Uri.parse('${ApiConstants.subjectBase}/popular'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-    );
-
-    if (response.statusCode == 200) {
-      return List<Map<String, dynamic>>.from(json.decode(response.body));
-    }
-    throw Exception('Failed to load popular subjects');
-  }
-
-  /// Get all subjects.
-  static Future<List<Map<String, dynamic>>> getAllSubjects(String token) async {
+    final String urlString = '${ApiConstants.subjectBase}/popular';
+    final metric = FirebasePerformance.instance.newHttpMetric(urlString, HttpMethod.Get);
+    await metric.start();
     try {
       final response = await http.get(
-        Uri.parse(ApiConstants.subjectBase),
+        Uri.parse(urlString),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
         },
       );
+
+      metric.httpResponseCode = response.statusCode;
+      metric.responsePayloadSize = response.bodyBytes.length;
+
+      if (response.statusCode == 200) {
+        return List<Map<String, dynamic>>.from(json.decode(response.body));
+      }
+      throw Exception('Failed to load popular subjects');
+    } finally {
+      await metric.stop();
+    }
+  }
+
+  /// Get all subjects.
+  static Future<List<Map<String, dynamic>>> getAllSubjects(String token) async {
+    final String urlString = ApiConstants.subjectBase;
+    final metric = FirebasePerformance.instance.newHttpMetric(urlString, HttpMethod.Get);
+    await metric.start();
+    try {
+      final response = await http.get(
+        Uri.parse(urlString),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      metric.httpResponseCode = response.statusCode;
+      metric.responsePayloadSize = response.bodyBytes.length;
 
       if (response.statusCode == 200) {
         return List<Map<String, dynamic>>.from(json.decode(response.body));
@@ -333,6 +474,8 @@ class GroupService {
     } catch (e) {
       print('Error fetching subjects: $e');
       return [];
+    } finally {
+      await metric.stop();
     }
   }
 }

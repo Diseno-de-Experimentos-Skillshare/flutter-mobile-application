@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:skillshare/features/auth/application/auth_service.dart';
+import '../../../../core/services/remote_config_service.dart';
 
 import '../../../groups/services/group_service.dart';
 import '../../../shared/subject/subject_utils.dart';
@@ -15,6 +16,7 @@ class HomeViewModel with ChangeNotifier {
 
   List<Map<String, dynamic>> _featuredGroups = [];
   List<Map<String, dynamic>> _popularSubjects = [];
+  List<Map<String, dynamic>> _recommendedGroups = [];
 
   bool _isLoading = false;
   String? _error;
@@ -27,6 +29,8 @@ class HomeViewModel with ChangeNotifier {
   List<Map<String, dynamic>> get featuredGroups => _featuredGroups;
 
   List<Map<String, dynamic>> get popularSubjects => _popularSubjects;
+
+  List<Map<String, dynamic>> get recommendedGroups => _recommendedGroups;
 
   bool get isLoading => _isLoading;
 
@@ -103,9 +107,15 @@ class HomeViewModel with ChangeNotifier {
         allGroups,
       );
 
-      if (_hasDataChanged(newFeaturedGroups, newPopularSubjects)) {
+      List<Map<String, dynamic>> newRecommendedGroups = [];
+      if (RemoteConfigService.showHomeRecommendations) {
+        newRecommendedGroups = await GroupService.getHomeRecommendations(_token!);
+      }
+
+      if (_hasDataChanged(newFeaturedGroups, newPopularSubjects, newRecommendedGroups)) {
         _featuredGroups = newFeaturedGroups;
         _popularSubjects = newPopularSubjects;
+        _recommendedGroups = newRecommendedGroups;
         if (!_isDisposed) notifyListeners();
       }
     } catch (_) {
@@ -117,9 +127,11 @@ class HomeViewModel with ChangeNotifier {
   bool _hasDataChanged(
     List<Map<String, dynamic>> newFeaturedGroups,
     List<Map<String, dynamic>> newPopularSubjects,
+    List<Map<String, dynamic>> newRecommendedGroups,
   ) {
     if (newFeaturedGroups.length != _featuredGroups.length ||
-        newPopularSubjects.length != _popularSubjects.length) {
+        newPopularSubjects.length != _popularSubjects.length ||
+        newRecommendedGroups.length != _recommendedGroups.length) {
       return true;
     }
 
@@ -162,6 +174,7 @@ class HomeViewModel with ChangeNotifier {
 
       await _loadFeaturedGroups();
       await _loadPopularSubjects();
+      await _loadRecommendedGroups();
     } catch (e) {
       _error = _getErrorMessage(e);
     } finally {
@@ -213,6 +226,20 @@ class HomeViewModel with ChangeNotifier {
       );
     } catch (e) {
       throw Exception('Failed to load subjects: $e');
+    }
+  }
+
+  /// Loads home recommendations.
+  Future<void> _loadRecommendedGroups() async {
+    try {
+      if (RemoteConfigService.showHomeRecommendations) {
+        _recommendedGroups = await GroupService.getHomeRecommendations(_token!);
+      } else {
+        _recommendedGroups = [];
+      }
+    } catch (e) {
+      print('Failed to load home recommendations: $e');
+      _recommendedGroups = [];
     }
   }
 

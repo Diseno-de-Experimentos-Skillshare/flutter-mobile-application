@@ -152,7 +152,7 @@ class SearchViewModel with ChangeNotifier {
       final token = prefs.getString('auth_token');
 
       if (token != null) {
-        return await GroupService.joinGroup(groupId, token);
+        return await GroupService.joinGroup(groupId, token, source: 'search');
       }
       return false;
     } catch (e) {

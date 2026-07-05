@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../../../../core/constants/api_constants.dart';
 import '../../domain/models/chats/chat_message.dart';
+import '../../../../../services/analytics.dart';
 
 /// Service for handling chat operations including sending messages,
 /// file uploads, reactions, and message management.
@@ -65,7 +66,18 @@ class ChatService {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = json.decode(response.body);
-        return ChatMessage.fromJson(data);
+        final chatMsg = ChatMessage.fromJson(data);
+        
+        try {
+          await Analytics.logMessageSent(
+            groupId: groupId,
+            messageType: messageType,
+          );
+        } catch (analyticsError) {
+          print('Error logging message_sent: $analyticsError');
+        }
+
+        return chatMsg;
       }
 
       return null;

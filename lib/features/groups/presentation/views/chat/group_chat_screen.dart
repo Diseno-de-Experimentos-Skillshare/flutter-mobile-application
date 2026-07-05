@@ -15,6 +15,8 @@ import '../../../services/chat/chat_websocket_service.dart';
 import '../../widgets/chat/chat_header_widget.dart';
 import '../../widgets/chat/chat_input_widget.dart';
 import '../../widgets/chat/chat_message_bubble.dart';
+import '../../../../../core/services/remote_config_service.dart';
+import '../../../../../services/analytics.dart';
 
 /// Screen for group chat functionality with real-time messaging,
 /// file sharing, and audio messages.
@@ -74,6 +76,34 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   Future<void> _initializeChat() async {
     await _loadMessages();
     await _connectWebSocket();
+
+    // Show welcome dialog if chat welcome is enabled in Remote Config
+    final bool chatWelcomeEnabled = RemoteConfigService.showChatWelcome;
+    if (chatWelcomeEnabled && mounted) {
+      showDialog(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: const [
+              Icon(Icons.waving_hand, color: Color(0xFF0F4C75)),
+              SizedBox(width: 8),
+              Text('Welcome!'),
+            ],
+          ),
+          content: Text('Welcome to the ${widget.groupName} chat! Connect with your group, ask questions, and share resources. 🚀'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Let\'s go!'),
+            ),
+          ],
+        ),
+      );
+      
+      // Log group_welcome_shown event
+      await Analytics.logGroupWelcomeShown(groupId: widget.groupId);
+    }
   }
 
   /// Loads messages from API

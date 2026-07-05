@@ -9,6 +9,8 @@ import '../widgets/home_empty_state_widget.dart';
 import '../widgets/home_error_widget.dart';
 import '../widgets/home_loading_widget.dart';
 import '../widgets/popular_subjects_section.dart';
+import '../widgets/recommended_groups_section.dart';
+import '../../../../core/services/remote_config_service.dart';
 
 /// HomeScreen is the main landing page shown after login.
 /// It displays featured groups, popular subjects, and manages loading/error states.
@@ -165,6 +167,12 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 20),
+
+          if (RemoteConfigService.showHomeRecommendations)
+            RecommendedGroupsSection(
+              recommendedGroups: viewModel.recommendedGroups,
+              title: 'Recommended for You',
+            ),
 
           FeaturedGroupsSection(
             featuredGroups: viewModel.featuredGroups,

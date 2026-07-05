@@ -11,6 +11,7 @@ import '../features/auth/application/auth_service.dart';
 import '../features/groups/services/group_service.dart';
 import '../features/files/services/file_service.dart';
 import '../features/profile/services/student_service.dart';
+import 'network/performance_interceptor.dart';
 import 'constants/api_constants.dart';
 
 final GetIt getIt = GetIt.instance;
@@ -22,6 +23,7 @@ void setupDependencies() {
     ..options.baseUrl = ApiConstants.baseUrl
     ..options.connectTimeout = const Duration(seconds: 30)
     ..options.receiveTimeout = const Duration(seconds: 30)
+    ..interceptors.add(PerformanceInterceptor())
     ..interceptors.add(LogInterceptor(
       requestBody: true,
       responseBody: true,

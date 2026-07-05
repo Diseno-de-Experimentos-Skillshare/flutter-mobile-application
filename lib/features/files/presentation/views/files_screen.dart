@@ -585,27 +585,39 @@ class _MyFilesScreenState extends State<MyFilesScreen>
       final token = await AuthService.getAuthToken();
       if (token == null) return;
 
-      // Implementar descarga real aquí
-      // Por ahora solo mostramos mensaje
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Descargando archivo...'),
-          backgroundColor: Color(0xFF27AE60),
+          content: Text('Iniciando descarga...'),
+          duration: Duration(seconds: 2),
         ),
       );
 
-      // Lógica de descarga real:
-      // 1. Obtener la URL del archivo
-      // 2. Descargar usando http package
-      // 3. Guardar en el almacenamiento local
-      // 4. Mostrar confirmación
+      final downloadResult = await FileService.downloadDocument(file['id'], token);
+
+      if (downloadResult['filePath'] != null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Archivo guardado en: ${downloadResult['filePath']}'),
+              backgroundColor: const Color(0xFF27AE60),
+              action: SnackBarAction(
+                label: 'Abrir',
+                textColor: Colors.white,
+                onPressed: () => OpenFile.open(downloadResult['filePath']),
+              ),
+            ),
+          );
+        }
+      }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error al descargar: $e'),
-          backgroundColor: const Color(0xFFE74C3C),
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al descargar: $e'),
+            backgroundColor: const Color(0xFFE74C3C),
+          ),
+        );
+      }
     }
   }
 

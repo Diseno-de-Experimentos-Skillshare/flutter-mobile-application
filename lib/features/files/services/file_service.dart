@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 import 'package:skillshare/core/constants/api_constants.dart';
+import '../../../services/analytics.dart';
 
 class FileService {
   Future<List<Map<String, dynamic>>> getUserDocumentsInstance(String token) =>
@@ -96,7 +97,21 @@ class FileService {
       var responseData = await response.stream.bytesToString();
 
       if (response.statusCode == 201) {
-        return json.decode(responseData) as Map<String, dynamic>;
+        final result = json.decode(responseData) as Map<String, dynamic>;
+        
+        try {
+          final String fileName = file.path.split('/').last;
+          final String extension = fileName.split('.').last.toLowerCase();
+          await Analytics.logResourceUploaded(
+            resourceType: extension,
+            name: title,
+            groupId: groupId,
+          );
+        } catch (analyticsError) {
+          print('Error logging resource_uploaded: $analyticsError');
+        }
+
+        return result;
       } else {
         throw Exception('Failed to upload document: ${response.statusCode}');
       }

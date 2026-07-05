@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:skillshare/core/themes/app_theme.dart';
 import 'package:skillshare/features/register/presentation/views/about_yourself_screen.dart';
+import 'package:skillshare/core/services/remote_config_service.dart';
+import 'package:skillshare/core/services/analytics_service.dart';
 
-class WelcomeRegistrationScreen extends StatelessWidget {
+class WelcomeRegistrationScreen extends StatefulWidget {
   final String email;
   final String password;
 
@@ -11,6 +13,20 @@ class WelcomeRegistrationScreen extends StatelessWidget {
     required this.email,
     required this.password,
   });
+
+  @override
+  State<WelcomeRegistrationScreen> createState() => _WelcomeRegistrationScreenState();
+}
+
+class _WelcomeRegistrationScreenState extends State<WelcomeRegistrationScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Evaluar la bandera del experimento EC-02
+    final isEnabled = RemoteConfigService.showOnboardingRecommendation;
+    // Registrar la variante en Analytics ('treatment' si está habilitada, 'control' si no)
+    AnalyticsService.logExperimentVariant('EC-02', isEnabled ? 'treatment' : 'control');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -91,8 +107,8 @@ class WelcomeRegistrationScreen extends StatelessWidget {
             context,
             MaterialPageRoute(
               builder: (context) => AboutYourselfScreen(
-                email: email,
-                password: password,
+                email: widget.email,
+                password: widget.password,
               ),
             ),
           );

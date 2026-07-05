@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../auth/application/auth_service.dart';
 import '../../../groups/services/group_service.dart';
+import '../../../../services/analytics.dart';
+import '../../../../core/services/remote_config_service.dart';
+import '../../../files/presentation/views/files_screen.dart';
 
 class CreateGroupScreen extends StatefulWidget {
   const CreateGroupScreen({super.key});
@@ -88,7 +91,60 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       if (result != null) {
         print('✅ Group created successfully: $result');
         _showSnackBar('Group created successfully!');
-        Navigator.pop(context, true);
+
+        final int newGroupId = (result['id'] as num).toInt();
+        final String newGroupName = result['name'] ?? '';
+
+        // Log group creation event in Analytics
+        await Analytics.logGroupCreate(groupId: newGroupId, name: newGroupName);
+
+        final bool showPrompt = RemoteConfigService.showFirstResourcePrompt;
+        if (showPrompt && mounted) {
+          showDialog(
+            context: context,
+            barrierDismissible: false,
+            builder: (dialogContext) => AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: const Text('Group Created!'),
+              content: const Text('Would you like to upload your first study resource to this group right now?'),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(dialogContext); // Close dialog
+                    Navigator.pop(context, true); // Go back to previous screen
+                  },
+                  child: const Text('Later'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F4C75),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(dialogContext); // Close dialog
+                    Navigator.pop(context, true); // Go back to previous screen
+                    // Navigate to MyFilesScreen
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => MyFilesScreen(
+                          groupId: newGroupId,
+                          groupName: newGroupName,
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('Upload Resource'),
+                ),
+              ],
+            ),
+          );
+        } else {
+          if (mounted) {
+            Navigator.pop(context, true);
+          }
+        }
       } else {
         print('❌ Group creation returned null');
         _showSnackBar('Failed to create group - check console for details', isError: true);

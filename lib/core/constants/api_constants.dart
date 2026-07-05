@@ -18,6 +18,7 @@ class ApiConstants {
   static final String loginEndpoint = '$baseUrl/Auth/login';
   static final String registerEndpoint = '$baseUrl/Auth/register';
   static final String validateTokenEndpoint = '$baseUrl/Auth/validate-token';
+  static final String updateFcmTokenEndpoint = '$baseUrl/Auth/update-fcm-token';
 
   // Student endpoints
   static String get studentBase => '$baseUrl/student';

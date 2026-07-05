@@ -5,9 +5,37 @@ import '../../../../providers/language_provider.dart';
 import '../../../../providers/theme_provider.dart';
 import '../../../auth/application/auth_service.dart';
 import '../../../auth/presentation/views/login_screen.dart';
+import '../../../../core/services/push_notification_service.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({Key? key}) : super(key: key);
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _notificationsEnabled = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotificationState();
+  }
+
+  Future<void> _loadNotificationState() async {
+    final enabled = await PushNotificationService.isNotificationsEnabled();
+    setState(() {
+      _notificationsEnabled = enabled;
+    });
+  }
+
+  Future<void> _toggleNotifications(bool value) async {
+    await PushNotificationService.setNotificationsEnabled(value);
+    setState(() {
+      _notificationsEnabled = value;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,15 +89,13 @@ class SettingsScreen extends StatelessWidget {
               context,
               icon: Icons.notifications_outlined,
               title: localizations.notifications,
-              hasArrow: true,
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('${localizations.notifications} - Coming soon!'),
-                    backgroundColor: Colors.orange,
-                  ),
-                );
-              },
+              subtitle: _notificationsEnabled ? 'Enabled' : 'Disabled',
+              trailing: Switch(
+                value: _notificationsEnabled,
+                onChanged: _toggleNotifications,
+                activeColor: Colors.blue.shade600,
+              ),
+              onTap: () => _toggleNotifications(!_notificationsEnabled),
             ),
 
             const SizedBox(height: 20),
@@ -86,6 +112,7 @@ class SettingsScreen extends StatelessWidget {
         required IconData icon,
         required String title,
         String? subtitle,
+        Widget? trailing,
         bool hasArrow = false,
         required VoidCallback onTap,
       }) {
@@ -133,13 +160,13 @@ class SettingsScreen extends StatelessWidget {
           ),
         )
             : null,
-        trailing: hasArrow
+        trailing: trailing ?? (hasArrow
             ? Icon(
           Icons.chevron_right,
           color: Colors.grey.shade400,
           size: 24,
         )
-            : null,
+            : null),
         onTap: onTap,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),

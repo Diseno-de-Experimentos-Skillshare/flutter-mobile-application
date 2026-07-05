@@ -98,7 +98,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen>
       final token = await AuthService.getAuthToken();
       if (token == null) return;
 
-      await GroupService.joinGroup(widget.groupId, token);
+      await GroupService.joinGroup(widget.groupId, token, source: 'detail');
       _loadGroupDetails();
 
       if (mounted) {

@@ -161,7 +161,7 @@ class GroupManagementService {
         body: json.encode(body),
       );
 
-      return response.statusCode == 204;
+      return response.statusCode == 200 || response.statusCode == 204;
     } catch (e) {
       print('Error updating group: $e');
       return false;
@@ -178,7 +178,7 @@ class GroupManagementService {
         },
       );
 
-      return response.statusCode == 204;
+      return response.statusCode == 200 || response.statusCode == 204;
     } catch (e) {
       print('Error deleting group: $e');
       return false;

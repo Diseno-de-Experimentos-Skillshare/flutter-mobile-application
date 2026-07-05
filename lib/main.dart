@@ -1,4 +1,6 @@
+import 'dart:ui';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -19,23 +21,33 @@ import 'features/home/presentation/view_models/home_view_model.dart';
 import 'features/search/presentation/view_models/search_view_model.dart';
 import 'features/search/presentation/views/search_screen.dart';
 import 'firebase_options.dart';
+import 'core/services/remote_config_service.dart';
+import 'core/services/push_notification_service.dart';
 
 /// Main entry point of the application
 /// Initializes dependencies, sets up providers, and configures the app
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  if (Firebase.apps.where((app) => app.name == 'Secondary').isEmpty) {
-    await Firebase.initializeApp(
-      name: 'Secondary',
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-  }
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // Initialize Crashlytics
+  FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+  PlatformDispatcher.instance.onError = (error, stack) {
+    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+    return true;
+  };
+
+  await RemoteConfigService.init();
+  await PushNotificationService.init();
 
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
 
   setupDependencies();
   AudioPlayerService();
+
 
   runApp(
     MultiProvider(
